@@ -1,10 +1,22 @@
+/* ************************************************************************** */
+/*                                                                            */
+/*                                                        :::      ::::::::   */
+/*   init.c                                             :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: yyuskiv <yyuskiv@learner.42.tech>          +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2026/08/18 13:57:34 by yyuskiv           #+#    #+#             */
+/*   Updated: 2026/08/18 13:57:36 by yyuskiv          ###   ########.fr       */
+/*                                                                            */
+/* ************************************************************************** */
+
 #include "philo.h"
 
-static void assign_forks(t_philo *philo, t_fork *forks, int pos)
+static void	assign_forks(t_philo *philo, t_fork *forks, int pos)
 {
-	int philo_nbr;
-	int left;
-	int right;
+	int	philo_nbr;
+	int	left;
+	int	right;
 
 	philo_nbr = philo->table->philo_nbr;
 	left = pos;
@@ -21,10 +33,10 @@ static void assign_forks(t_philo *philo, t_fork *forks, int pos)
 	}
 }
 
-static void philo_init(t_table *table)
+static void	philo_init(t_table *table)
 {
-	int i;
-	t_philo *philo;
+	int		i;
+	t_philo	*philo;
 
 	i = 0;
 	while (i < table->philo_nbr)
@@ -40,9 +52,9 @@ static void philo_init(t_table *table)
 	}
 }
 
-void data_init(t_table *table)
+void	data_init(t_table *table)
 {
-	int i;
+	int	i;
 
 	i = 0;
 	table->end_simulation = false;

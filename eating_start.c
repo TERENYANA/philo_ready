@@ -1,8 +1,28 @@
+/* ************************************************************************** */
+/*                                                                            */
+/*                                                        :::      ::::::::   */
+/*   eating_start.c                                     :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: yyuskiv <yyuskiv@learner.42.tech>          +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2026/08/18 13:57:53 by yyuskiv           #+#    #+#             */
+/*   Updated: 2026/08/18 13:57:56 by yyuskiv          ###   ########.fr       */
+/*                                                                            */
+/* ************************************************************************** */
+
 #include "philo.h"
 
-static void *one_philo_routine(void *data)
+/*
+ ** Cas particulier : 1 seul philosophe.
+ ** Il prend sa seule fourchette, attend time_to_die ms, et meurt.
+ ** Pas de deadlock possible mais la mort est inévitable.
+ **
+ ** NOTE : on VERROUILLE la fourchette AVANT d'imprimer le statut
+ ** → même ordre que dans eat() pour rester cohérent.
+ */
+static void	*one_philo_routine(void *data)
 {
-	t_philo *philo;
+	t_philo	*philo;
 
 	philo = (t_philo *)data;
 	wait_all_threads(philo->table);
@@ -14,43 +34,56 @@ static void *one_philo_routine(void *data)
 	return (NULL);
 }
 
-static void create_threads(t_table *table, pthread_t *monitor)
+/*
+ ** Création des threads :
+ **   - 1 philo  → routine spéciale, pas de moniteur
+ **   - N philos → 1 thread par philo + 1 thread moniteur
+ */
+static void	create_threads(t_table *table, pthread_t *monitor)
 {
-	int i;
+	int	i;
 
 	i = 0;
 	if (table->philo_nbr == 1)
 	{
 		safe_thread_handle(&table->philos[0].thread_id,
-						   CREATE, one_philo_routine, table->philos);
+			CREATE, one_philo_routine, table->philos);
 		return ;
 	}
 	while (i < table->philo_nbr)
 	{
 		safe_thread_handle(&table->philos[i].thread_id,
-						   CREATE, philo_routine, table->philos + i);
+			CREATE, philo_routine, table->philos + i);
 		i++;
 	}
 	safe_thread_handle(monitor, CREATE, monitor_routine, table);
 }
 
-static void init_start_time(t_table *table)
+/*
+ ** Initialisation de l'horloge :
+ **   - start_simulation : référence temporelle pour tous les timestamps
+ **   - last_meal_time   : "j'ai mangé maintenant" pour éviter que
+ **                        le moniteur ne déclenche des faux positifs
+ ** Fait AVANT all_threads_ready pour garantir la cohérence.
+ */
+static void	init_start_time(t_table *table)
 {
-	int i;
+	int	i;
 
 	i = 0;
 	table->start_simulation = get_time(MILLISECOND);
 	while (i < table->philo_nbr)
 	{
 		set_long(&table->table_mutex,
-				 &table->philos[i].last_meal_time, table->start_simulation);
+			&table->philos[i].last_meal_time, table->start_simulation);
 		i++;
 	}
 }
 
-static void join_all_threads(t_table *table, pthread_t *monitor)
+/* Attente de la fin : on joint le moniteur puis tous les philos. */
+static void	join_all_threads(t_table *table, pthread_t *monitor)
 {
-	int i;
+	int	i;
 
 	if (table->philo_nbr > 1)
 		safe_thread_handle(monitor, JOIN, NULL, NULL);
@@ -62,12 +95,21 @@ static void join_all_threads(t_table *table, pthread_t *monitor)
 	}
 }
 
-void eating_start(t_table *table)
+/*
+ ** Lancement de la simulation :
+ **   1. Cas 0 repas → on ne fait rien
+ **   2. Création de tous les threads (ils s'arrêtent en spinlock
+ **      sur all_threads_ready dans wait_all_threads)
+ **   3. Initialisation de l'horloge ET des last_meal_time
+ **   4. Signal de départ → tous les threads démarrent en même temps
+ **   5. Attente de la fin
+ */
+void	eating_start(t_table *table)
 {
-	pthread_t monitor;
+	pthread_t	monitor;
 
 	if (table->nbr_limit_meals == 0)
-		return;
+		return ;
 	create_threads(table, &monitor);
 	init_start_time(table);
 	set_bool(&table->table_mutex, &table->all_threads_ready, true);

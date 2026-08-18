@@ -4,12 +4,14 @@ CFLAGS      = -Wall -Wextra -Werror -pthread
 
 CFILES      = main.c             \
               parsing.c          \
+              parsing_utils.c    \
               init.c             \
               safe_functions.c   \
               get_set.c          \
               utils.c            \
               write.c            \
               eating.c           \
+              monitor.c          \
               eating_start.c
 
 OBJECTS     = $(CFILES:.c=.o)
@@ -26,13 +28,6 @@ all: $(NAME)
 $(NAME): $(OBJECTS)
 	$(CC) $(CFLAGS) $(OBJECTS) -o $(NAME)
 	@echo "$(GREEN)✓ $(NAME) compiled$(RESET)"
-
-# Option A: Using a wildcard (simplest)
-asan:
-	$(CC) $(CFLAGS) -fsanitize=address -g3 *.c -o $(NAME)
-
-tsan:
-	$(CC) $(CFLAGS) -fsanitize=thread -g3 *.c -o $(NAME)
 
 clean:
 	@find . -name "*.o" -delete

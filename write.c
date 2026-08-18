@@ -1,8 +1,20 @@
+/* ************************************************************************** */
+/*                                                                            */
+/*                                                        :::      ::::::::   */
+/*   write.c                                            :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: yyuskiv <yyuskiv@learner.42.tech>          +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2026/08/18 13:49:34 by yyuskiv           #+#    #+#             */
+/*   Updated: 2026/08/18 13:49:36 by yyuskiv          ###   ########.fr       */
+/*                                                                            */
+/* ************************************************************************** */
+
 #include "philo.h"
 
 void	write_status(t_philo_status status, t_philo *philo)
 {
-	long    ts;
+	long	ts;
 
 	ts = get_time(MILLISECOND) - philo->table->start_simulation;
 	safe_mutex_handle(&philo->table->write_mutex, LOCK);

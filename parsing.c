@@ -1,93 +1,73 @@
+/* ************************************************************************** */
+/*                                                                            */
+/*                                                        :::      ::::::::   */
+/*   parsing.c                                          :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: yyuskiv <yyuskiv@learner.42.tech>          +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2026/08/18 14:01:42 by yyuskiv           #+#    #+#             */
+/*   Updated: 2026/08/18 14:02:40 by yyuskiv          ###   ########.fr       */
+/*                                                                            */
+/* ************************************************************************** */
+
 #include "philo.h"
 
-static inline bool	is_digit(char c)
+static const char	*valid_input(const char *str)
 {
-	return (c >= '0' && c <= '9');
+	const char	*n;
+
+	while (is_space(*str))
+		str++;
+	if (*str == '+')
+		str++;
+	else if (*str == '-')
+		error_exit("Only positive values are accepted");
+	if (!is_digit(*str))
+		error_exit("Invalid input: not a number");
+	n = str;
+	check_int_overflow(str);
+	return (n);
 }
 
-static inline bool	is_space(char c)
+static long	ft_atoil(const char *str)
 {
-	return ((c >= 9 && c <= 13) || c == 32);
+	long	n;
+
+	n = 0;
+	str = valid_input(str);
+	while (is_digit(*str))
+	{
+		n = (n * 10) + (*str - '0');
+		str++;
+	}
+	if (*str != '\0')
+		error_exit("Invalid input: not a number");
+	return (n);
 }
 
-static void check_int_overflow(const char *str)
+static void	check_meals_arg(t_table *table, char *arg)
 {
-    int         i;
-    int         len;
-    const char  *max;
-
-    while (*str == '0')
-        str++;
-    len = 0;
-    while (is_digit(str[len]))
-        len++;
-    if (len > 10)
-        error_exit("Value too large (max INT_MAX)");
-    if (len == 10)
-    {
-        max = "2147483647";
-        i = 0;
-        while (i < 10 && str[i] == max[i])
-            i++;
-        if (i < 10 && str[i] > max[i])
-            error_exit("Value too large (max INT_MAX)");
-    }
+	if (arg)
+	{
+		table->nbr_limit_meals = ft_atoil(arg);
+		if (table->nbr_limit_meals <= 0)
+			error_exit("Number of meals must be greater than 0");
+	}
+	else
+		table->nbr_limit_meals = -1;
 }
 
-static const char   *valid_input(const char *str)
+void	parser(t_table *table, char **argv)
 {
-    const char  *n;
-
-    while (is_space(*str))
-        str++;
-    if (*str == '+')
-        str++;
-    else if (*str == '-')
-        error_exit("Only positive values are accepted");
-    if (!is_digit(*str))
-        error_exit("Invalid input: not a number");
-    n = str;
-    check_int_overflow(str);
-    return (n);
-}
-
-static long ft_atoil(const char *str)
-{
-    long    n;
-
-    n = 0;
-    str = valid_input(str);
-    while (is_digit(*str))
-    {
-        n = (n * 10) + (*str - '0');
-        str++;
-    }
-    if (*str != '\0')
-        error_exit("Invalid input: not a number");
-    return (n);
-}
-
-void    parser(t_table *table, char **argv)
-{
-    table->philo_nbr = ft_atoil(argv[1]);
-    if (table->philo_nbr == 0)
-        error_exit("Number of philosophers must be greater than 0");
-
-    table->time_to_die = ft_atoil(argv[2]);
-    table->time_to_eat = ft_atoil(argv[3]);
-    table->time_to_sleep = ft_atoil(argv[4]);
-    
-    if (table->time_to_die < 60
-        || table->time_to_eat < 60
-        || table->time_to_sleep < 60)
-        error_exit("Timestamps must be >= 60 ms");
-        
-    if (argv[5])
-    {
-        table->nbr_limit_meals = ft_atoil(argv[5]);
-        if (table->nbr_limit_meals <= 0)
-            error_exit("Number of meals must be greater than 0");
-    }
-    else
-        table->nbr_limit_meals = -1;
+	table->philo_nbr = ft_atoil(argv[1]);
+	if (table->philo_nbr == 0)
+		error_exit("Number of philosophers must be greater than 0");
+	table->time_to_die = ft_atoil(argv[2]);
+	table->time_to_eat = ft_atoil(argv[3]);
+	table->time_to_sleep = ft_atoil(argv[4]);
+	if (table->time_to_die < 60
+		|| table->time_to_eat < 60
+		|| table->time_to_sleep < 60)
+		error_exit("Timestamps must be >= 60 ms");
+	check_meals_arg(table, argv[5]);
 }
