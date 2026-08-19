@@ -16,10 +16,6 @@ CFILES      = main.c             \
 
 OBJECTS     = $(CFILES:.c=.o)
 
-GREEN       = \033[0;32m
-YELLOW      = \033[0;33m
-RESET       = \033[0m
-
 all: $(NAME)
 
 %.o: %.c philo.h
@@ -27,15 +23,15 @@ all: $(NAME)
 
 $(NAME): $(OBJECTS)
 	$(CC) $(CFLAGS) $(OBJECTS) -o $(NAME)
-	@echo "$(GREEN)✓ $(NAME) compiled$(RESET)"
+	@echo "✓ $(NAME) compiled"
 
 clean:
 	@find . -name "*.o" -delete
-	@echo "$(YELLOW)Object files removed$(RESET)"
+	@echo "Object files removed"
 
 fclean: clean
 	@rm -f $(NAME)
-	@echo "$(YELLOW)$(NAME) removed$(RESET)"
+	@echo "$(NAME) removed"
 
 re: fclean all
 
