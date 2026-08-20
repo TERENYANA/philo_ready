@@ -11,11 +11,11 @@
 /* ************************************************************************** */
 
 #include "philo.h"
-
+ 
 long	get_time(t_time_code time_code)
 {
 	struct timeval	tv;
-
+ 
 	if (gettimeofday(&tv, NULL))
 		error_exit("gettimeofday failed");
 	if (time_code == SECOND)
@@ -28,12 +28,12 @@ long	get_time(t_time_code time_code)
 		error_exit("Wrong time_code in get_time");
 	return (-1);
 }
-
+ 
 static void	usleep_loop(long usec, long start, t_table *table)
 {
 	long	elapsed;
 	long	rem;
-
+ 
 	elapsed = get_time(MICROSECOND) - start;
 	rem = usec - elapsed;
 	if (rem > 10000)
@@ -49,11 +49,11 @@ static void	usleep_loop(long usec, long start, t_table *table)
 		}
 	}
 }
-
+ 
 void	fix_usleep(long usec, t_table *table)
 {
 	long	start;
-
+ 
 	start = get_time(MICROSECOND);
 	while (get_time(MICROSECOND) - start < usec)
 	{
@@ -62,21 +62,22 @@ void	fix_usleep(long usec, t_table *table)
 		usleep_loop(usec, start, table);
 	}
 }
-
+ 
 void	error_exit(const char *error)
 {
 	printf(RED "%s\n" RESET, error);
 	exit(EXIT_FAILURE);
 }
-
+ 
 void	clean(t_table *table)
 {
 	int	i;
-
+ 
 	i = 0;
 	while (i < table->philo_nbr)
 	{
 		safe_mutex_handle(&table->forks[i].fork, DESTROY);
+		safe_mutex_handle(&table->philos[i].philo_mutex, DESTROY);
 		i++;
 	}
 	safe_mutex_handle(&table->table_mutex, DESTROY);
