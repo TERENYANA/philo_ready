@@ -6,16 +6,16 @@
 /*   By: yyuskiv <yyuskiv@learner.42.tech>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/08/18 13:57:53 by yyuskiv           #+#    #+#             */
-/*   Updated: 2026/08/18 13:57:56 by yyuskiv          ###   ########.fr       */
+/*   Updated: 2026/08/20 14:07:02 by yyuskiv          ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include "philo.h"
- 
+
 static void	*one_philo_routine(void *data)
 {
 	t_philo	*philo;
- 
+
 	philo = (t_philo *)data;
 	wait_all_threads(philo->table);
 	safe_mutex_handle(&philo->first_fork->fork, LOCK);
@@ -25,11 +25,11 @@ static void	*one_philo_routine(void *data)
 	safe_mutex_handle(&philo->first_fork->fork, UNLOCK);
 	return (NULL);
 }
- 
+
 static void	create_threads(t_table *table, pthread_t *monitor)
 {
 	int	i;
- 
+
 	i = 0;
 	if (table->philo_nbr == 1)
 	{
@@ -45,11 +45,11 @@ static void	create_threads(t_table *table, pthread_t *monitor)
 	}
 	safe_thread_handle(monitor, CREATE, monitor_routine, table);
 }
- 
+
 static void	init_start_time(t_table *table)
 {
 	int	i;
- 
+
 	i = 0;
 	table->start_simulation = get_time(MILLISECOND);
 	while (i < table->philo_nbr)
@@ -59,11 +59,11 @@ static void	init_start_time(t_table *table)
 		i++;
 	}
 }
- 
+
 static void	join_all_threads(t_table *table, pthread_t *monitor)
 {
 	int	i;
- 
+
 	if (table->philo_nbr > 1)
 		safe_thread_handle(monitor, JOIN, NULL, NULL);
 	i = 0;
@@ -73,11 +73,11 @@ static void	join_all_threads(t_table *table, pthread_t *monitor)
 		i++;
 	}
 }
- 
+
 void	eating_start(t_table *table)
 {
 	pthread_t	monitor;
- 
+
 	if (table->nbr_limit_meals == 0)
 		return ;
 	create_threads(table, &monitor);

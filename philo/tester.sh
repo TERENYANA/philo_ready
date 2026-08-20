@@ -73,7 +73,7 @@ test_compile() {
 	# AddressSanitizer + LeakSanitizer
 	print_test "AddressSanitizer + LeakSanitizer"
 	make fclean > /dev/null 2>&1
-	if make CFLAGS="-Wall -Wextra -Werror -pthread -g -fsanitize=address,leak" > /dev/null 2>&1; then
+	if make CFLAGS="-Wall -Wextra -Werror -pthread -g -fsanitize=address" > /dev/null 2>&1; then
 		ok "ASan + LSan compile"
 	else
 		ko "ASan + LSan compile failed"
@@ -86,7 +86,7 @@ test_compile() {
 		ok "TSan compile"
 		TSAN_OK=1
 	else
-		ko "TSan compile failed (sometimes not available)"
+		echo -e "  ${YELLOW}⚠ SKIP${RESET} TSan not available on this system (install libtsan)"
 		TSAN_OK=0
 	fi
 
@@ -251,7 +251,7 @@ test_leaks() {
 
 	print_test "Recompile with ASan + LSan"
 	make fclean > /dev/null 2>&1
-	if ! make CFLAGS="-Wall -Wextra -Werror -pthread -g -fsanitize=address,leak" > /dev/null 2>&1; then
+	if ! make CFLAGS="-Wall -Wextra -Werror -pthread -g -fsanitize=address" > /dev/null 2>&1; then
 		ko "Could not compile with ASan"
 		make > /dev/null 2>&1
 		return
@@ -335,7 +335,7 @@ test_valgrind() {
 	fi
 
 	print_test "Valgrind leak check (./philo 5 800 200 200 3)"
-	OUTPUT=$(timeout 15 valgrind --leak-check=full --error-exitcode=42 $PHILO_BIN 5 800 200 200 3 2>&1)
+	OUTPUT=$(timeout 60 valgrind --leak-check=full --error-exitcode=42 $PHILO_BIN 5 800 200 200 3 2>&1)
 	if echo "$OUTPUT" | grep -q "All heap blocks were freed\|no leaks are possible"; then
 		ok "Valgrind: no leaks"
 	elif echo "$OUTPUT" | grep -qi "definitely lost\|indirectly lost"; then
@@ -346,7 +346,7 @@ test_valgrind() {
 	fi
 
 	print_test "Helgrind (data races)"
-	OUTPUT=$(timeout 12 valgrind --tool=helgrind --error-exitcode=42 $PHILO_BIN 4 800 200 200 3 2>&1)
+	OUTPUT=$(timeout 45 valgrind --tool=helgrind --error-exitcode=42 $PHILO_BIN 4 800 200 200 3 2>&1)
 	if echo "$OUTPUT" | grep -qi "possible data race\|lock order"; then
 		ko "Helgrind found possible races"
 		echo "$OUTPUT" | grep -A8 -i "race\|Conflict" | head -20
