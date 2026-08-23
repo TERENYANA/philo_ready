@@ -3,16 +3,16 @@
 /*                                                        :::      ::::::::   */
 /*   philo.h                                            :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: yyuskiv <yyuskiv@learner.42.tech>          +#+  +:+       +#+        */
+/*   By: yyuskiv <yyuskiv@student.42.fr>            +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/08/18 13:58:23 by yyuskiv           #+#    #+#             */
-/*   Updated: 2026/08/18 13:58:25 by yyuskiv          ###   ########.fr       */
+/*   Updated: 2026/08/20 14:04:20 by yyuskiv          ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #ifndef PHILO_H
 # define PHILO_H
- 
+
 # include <errno.h>
 # include <limits.h>
 # include <pthread.h>
@@ -21,7 +21,7 @@
 # include <stdlib.h>
 # include <sys/time.h>
 # include <unistd.h>
- 
+
 # define RED     "\033[31m"
 # define GREEN   "\033[32m"
 # define YELLOW  "\033[33m"
@@ -30,16 +30,16 @@
 # define CYAN    "\033[36m"
 # define WHITE   "\033[37m"
 # define RESET   "\033[0m"
- 
+
 typedef struct s_table	t_table;
 typedef pthread_mutex_t	t_mtx;
- 
+
 typedef struct s_fork
 {
 	t_mtx	fork;
 	int		fork_id;
 }	t_fork;
- 
+
 typedef struct s_philo
 {
 	int			id;
@@ -52,7 +52,7 @@ typedef struct s_philo
 	pthread_t	thread_id;
 	t_table		*table;
 }	t_philo;
- 
+
 struct s_table
 {
 	long		philo_nbr;
@@ -68,14 +68,14 @@ struct s_table
 	t_fork		*forks;
 	t_philo		*philos;
 };
- 
+
 typedef enum e_time_code
 {
 	SECOND,
 	MILLISECOND,
 	MICROSECOND,
 }	t_time_code;
- 
+
 typedef enum e_opcode
 {
 	LOCK,
@@ -86,7 +86,7 @@ typedef enum e_opcode
 	JOIN,
 	DETACH,
 }	t_opcode;
- 
+
 typedef enum e_status
 {
 	EATING,
@@ -96,44 +96,45 @@ typedef enum e_status
 	TAKE_SECOND_FORK,
 	DIED,
 }	t_philo_status;
- 
+
 /* utils.c */
 void	error_exit(const char *error);
 long	get_time(t_time_code time_code);
 void	fix_usleep(long usec, t_table *table);
 void	clean(t_table *table);
- 
+
 /* parsing.c */
 void	parser(t_table *table, char **argv);
 bool	is_digit(char c);
 bool	is_space(char c);
 void	check_int_overflow(const char *str);
- 
+
 /* safe_functions.c */
 void	*safe_malloc(size_t bytes);
 void	safe_thread_handle(pthread_t *thread, t_opcode opcode,
 			void *(*foo)(void *), void *data);
 void	safe_mutex_handle(t_mtx *mutex, t_opcode opcode);
- 
+
 /* get_set.c */
 bool	simulation_finished(t_table *table);
 long	get_long(t_mtx *mutex, long *value);
 void	set_long(t_mtx *mutex, long *dest, long value);
 bool	get_bool(t_mtx *mutex, bool *value);
 void	set_bool(t_mtx *mutex, bool *dest, bool value);
- 
+
 /* eating.c */
 void	wait_all_threads(t_table *table);
 void	*philo_routine(void *data);
 void	*monitor_routine(void *data);
- 
+
 /* init.c */
 void	data_init(t_table *table);
- 
+
 /* eating_start.c */
 void	eating_start(t_table *table);
- 
+
 /* write.c */
 void	write_status(t_philo_status status, t_philo *philo);
- 
+/* routine_utils.c */
+void	wait_all_threads(t_table *table);
 #endif

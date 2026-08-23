@@ -6,12 +6,12 @@
 /*   By: yyuskiv <yyuskiv@learner.42.tech>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/08/18 13:49:34 by yyuskiv           #+#    #+#             */
-/*   Updated: 2026/08/18 13:49:36 by yyuskiv          ###   ########.fr       */
+/*   Updated: 2026/08/20 14:08:43 by yyuskiv          ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include "philo.h"
- 
+
 static const char	*status_str(t_philo_status status)
 {
 	if (status == TAKE_FIRST_FORK || status == TAKE_SECOND_FORK)
@@ -25,13 +25,13 @@ static const char	*status_str(t_philo_status status)
 	else
 		return (" died\n");
 }
- 
+
 void	write_status(t_philo_status status, t_philo *philo)
 {
 	char	buf[64];
 	long	ts;
 	int		len;
- 
+
 	if (status != DIED && simulation_finished(philo->table))
 		return ;
 	ts = get_time(MILLISECOND) - philo->table->start_simulation;

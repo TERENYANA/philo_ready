@@ -6,17 +6,17 @@
 /*   By: yyuskiv <yyuskiv@learner.42.tech>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/08/18 13:47:51 by yyuskiv           #+#    #+#             */
-/*   Updated: 2026/08/18 13:47:55 by yyuskiv          ###   ########.fr       */
+/*   Updated: 2026/08/20 14:07:36 by yyuskiv          ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include "philo.h"
- 
+
 static bool	philosopher_died(t_philo *philo)
 {
 	long	last_meal;
 	long	elapsed;
- 
+
 	if (get_bool(&philo->philo_mutex, &philo->full))
 		return (false);
 	last_meal = get_long(&philo->philo_mutex, &philo->last_meal_time);
@@ -25,11 +25,11 @@ static bool	philosopher_died(t_philo *philo)
 		return (true);
 	return (false);
 }
- 
+
 static bool	all_philos_full(t_table *table)
 {
 	int	i;
- 
+
 	if (table->nbr_limit_meals <= 0)
 		return (false);
 	i = 0;
@@ -41,11 +41,11 @@ static bool	all_philos_full(t_table *table)
 	}
 	return (true);
 }
- 
+
 static bool	check_deaths(t_table *table)
 {
 	int	i;
- 
+
 	i = 0;
 	while (i < table->philo_nbr)
 	{
@@ -59,12 +59,12 @@ static bool	check_deaths(t_table *table)
 	}
 	return (false);
 }
- 
+
 void	*monitor_routine(void *data)
 {
 	t_table	*table;
 	long	sleep_us;
- 
+
 	table = (t_table *)data;
 	wait_all_threads(table);
 	if (table->philo_nbr <= 100)

@@ -6,18 +6,18 @@
 /*   By: yyuskiv <yyuskiv@learner.42.tech>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/08/18 13:57:34 by yyuskiv           #+#    #+#             */
-/*   Updated: 2026/08/18 13:57:36 by yyuskiv          ###   ########.fr       */
+/*   Updated: 2026/08/20 14:01:53 by yyuskiv          ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include "philo.h"
- 
+
 static void	assign_forks(t_philo *philo, t_fork *forks, int pos)
 {
 	int	philo_nbr;
 	int	left;
 	int	right;
- 
+
 	philo_nbr = philo->table->philo_nbr;
 	left = pos;
 	right = (pos + 1) % philo_nbr;
@@ -32,12 +32,12 @@ static void	assign_forks(t_philo *philo, t_fork *forks, int pos)
 		philo->second_fork = &forks[left];
 	}
 }
- 
+
 static void	philo_init(t_table *table)
 {
 	int		i;
 	t_philo	*philo;
- 
+
 	i = 0;
 	while (i < table->philo_nbr)
 	{
@@ -52,11 +52,11 @@ static void	philo_init(t_table *table)
 		i++;
 	}
 }
- 
+
 void	data_init(t_table *table)
 {
 	int	i;
- 
+
 	i = 0;
 	table->end_simulation = false;
 	table->all_threads_ready = false;
