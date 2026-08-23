@@ -2,7 +2,7 @@
 
 # =============================================================================
 #  PHILO POWERFUL TESTER
-#  - AddressSanitizer / ThreadSanitizer / LeakSanitizer
+#  - AddressSanitizer / ThreadSanitizer
 #  - Data race detection
 #  - Death / no-death / meal limit / stress tests
 #  - Output format checks
@@ -70,13 +70,13 @@ test_compile() {
 		return
 	fi
 
-	# AddressSanitizer + LeakSanitizer
-	print_test "AddressSanitizer + LeakSanitizer"
+	# AddressSanitizer (LeakSanitizer not available on macOS/Apple Clang)
+	print_test "AddressSanitizer"
 	make fclean > /dev/null 2>&1
-	if make CFLAGS="-Wall -Wextra -Werror -pthread -g -fsanitize=address,leak" > /dev/null 2>&1; then
-		ok "ASan + LSan compile"
+	if make CFLAGS="-Wall -Wextra -Werror -pthread -g -fsanitize=address" > /dev/null 2>&1; then
+		ok "ASan compile"
 	else
-		ko "ASan + LSan compile failed"
+		ko "ASan compile failed"
 	fi
 
 	# ThreadSanitizer (best for data races)
@@ -244,34 +244,34 @@ test_stress() {
 }
 
 # -----------------------------------------------------------------------------
-# 5. Memory leaks (with ASan)
+# 5. Memory errors (with ASan)
 # -----------------------------------------------------------------------------
 test_leaks() {
-	print_header "5. MEMORY LEAKS (AddressSanitizer)"
+	print_header "5. MEMORY ERRORS (AddressSanitizer)"
 
-	print_test "Recompile with ASan + LSan"
+	print_test "Recompile with ASan"
 	make fclean > /dev/null 2>&1
-	if ! make CFLAGS="-Wall -Wextra -Werror -pthread -g -fsanitize=address,leak" > /dev/null 2>&1; then
+	if ! make CFLAGS="-Wall -Wextra -Werror -pthread -g -fsanitize=address" > /dev/null 2>&1; then
 		ko "Could not compile with ASan"
 		make > /dev/null 2>&1
 		return
 	fi
 
-	print_test "Leak check – meal limit (./philo 5 800 200 200 5)"
+	print_test "ASan check – meal limit (./philo 5 800 200 200 5)"
 	OUTPUT=$(timeout 8 $PHILO_BIN 5 800 200 200 5 2>&1)
-	if echo "$OUTPUT" | grep -qi "leak\|detected\|ERROR"; then
-		ko "Possible leak detected"
-		echo "$OUTPUT" | grep -A5 -i "leak\|ERROR" | head -15
+	if echo "$OUTPUT" | grep -qi "AddressSanitizer\|detected\|ERROR"; then
+		ko "Memory error detected by ASan"
+		echo "$OUTPUT" | grep -A5 -i "AddressSanitizer\|ERROR" | head -15
 	else
-		ok "No leak reported by ASan"
+		ok "No memory error reported by ASan"
 	fi
 
-	print_test "Leak check – 1 philosopher"
+	print_test "ASan check – 1 philosopher"
 	OUTPUT=$(timeout 3 $PHILO_BIN 1 200 200 200 2>&1)
-	if echo "$OUTPUT" | grep -qi "leak\|detected\|ERROR"; then
-		ko "Leak on 1 philosopher"
+	if echo "$OUTPUT" | grep -qi "AddressSanitizer\|detected\|ERROR"; then
+		ko "Memory error on 1 philosopher"
 	else
-		ok "No leak on 1 philosopher"
+		ok "No memory error on 1 philosopher"
 	fi
 
 	# Restore normal binary
