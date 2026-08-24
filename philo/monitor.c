@@ -68,13 +68,11 @@ void	*monitor_routine(void *data)
 	table = (t_table *)data;
 	wait_all_threads(table);
 	if (table->philo_nbr <= 100)
-		sleep_us = 400;
+		sleep_us = 200;
 	else if (table->philo_nbr <= 200)
-		sleep_us = 700;
-	else if (table->philo_nbr <= 400)
-		sleep_us = 1500;
+		sleep_us = 300;
 	else
-		sleep_us = 2000;
+		sleep_us = 500;
 	while (!simulation_finished(table))
 	{
 		if (check_deaths(table))
