@@ -12,7 +12,8 @@ CFILES      = main.c             \
               write.c            \
               eating.c           \
               monitor.c          \
-              eating_start.c
+              eating_start.c     \
+              routine_utils.c
 
 OBJECTS     = $(CFILES:.c=.o)
 

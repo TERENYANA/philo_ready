@@ -123,8 +123,9 @@ bool	get_bool(t_mtx *mutex, bool *value);
 void	set_bool(t_mtx *mutex, bool *dest, bool value);
 
 /* eating.c */
-void	wait_all_threads(t_table *table);
 void	*philo_routine(void *data);
+
+/* monitor.c */
 void	*monitor_routine(void *data);
 
 /* init.c */
@@ -135,6 +136,8 @@ void	eating_start(t_table *table);
 
 /* write.c */
 void	write_status(t_philo_status status, t_philo *philo);
+
 /* routine_utils.c */
 void	wait_all_threads(t_table *table);
+
 #endif

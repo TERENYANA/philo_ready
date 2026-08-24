@@ -74,11 +74,7 @@ test_compile() {
 	print_test "AddressSanitizer"
 	make fclean > /dev/null 2>&1
 	if make CFLAGS="-Wall -Wextra -Werror -pthread -g -fsanitize=address" > /dev/null 2>&1; then
-<<<<<<< HEAD
 		ok "ASan compile"
-=======
-		ok "ASan + LSan compile"
->>>>>>> 287f71b222d8bee0070855311419d295ffbc0176
 	else
 		ko "ASan compile failed"
 	fi
