@@ -10,38 +10,37 @@
 /*                                                                            */
 /* ************************************************************************** */
 
+/* ************************************************************************** */
+/*                                                                            */
+/*                                                        :::      ::::::::   */
+/*   eating.c                                           :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: yyuskiv <yyuskiv@student.42.fr>            +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2026/08/18 13:49:56 by yyuskiv           #+#    #+#             */
+/*   Updated: 2026/08/20 14:00:51 by yyuskiv          ###   ########.fr       */
+/*                                                                            */
+/* ************************************************************************** */
+
 #include "philo.h"
 
 /*
- * Chandy-Misra-inspired approach: try to acquire BOTH forks atomically.
+ * Ordered resource acquisition (deadlock avoidance without trylock):
  *
- * If the second fork cannot be acquired immediately, release the first,
- * sleep, and retry.
- *
- * This prevents starvation: no philosopher holds one fork while waiting
- * for the second.
+ * init.c::assign_forks always assigns first_fork = fork with the SMALLER
+ * index and second_fork = fork with the LARGER index. Since every
+ * philosopher without exception locks the lower-indexed fork before the
+ * higher-indexed one, a circular wait (the necessary condition for
+ * deadlock) can never form: whichever philosopher holds the globally
+ * "smallest" fork among those currently waiting is guaranteed to obtain
+ * its second fork and make progress. This uses only blocking
+ * pthread_mutex_lock, no trylock.
  */
-static bool	try_pickup_forks(t_philo *philo)
-{
-	if (pthread_mutex_trylock(&philo->first_fork->fork) != 0)
-		return (false);
-	if (pthread_mutex_trylock(&philo->second_fork->fork) != 0)
-	{
-		pthread_mutex_unlock(&philo->first_fork->fork);
-		return (false);
-	}
-	return (true);
-}
-
 static void	eat(t_philo *philo)
 {
-	while (!try_pickup_forks(philo))
-	{
-		if (simulation_finished(philo->table))
-			return ;
-		usleep(200);
-	}
+	safe_mutex_handle(&philo->first_fork->fork, LOCK);
 	write_status(TAKE_FIRST_FORK, philo);
+	safe_mutex_handle(&philo->second_fork->fork, LOCK);
 	write_status(TAKE_SECOND_FORK, philo);
 	set_long(&philo->philo_mutex,
 		&philo->last_meal_time, get_time(MILLISECOND));

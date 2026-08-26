@@ -11,7 +11,7 @@
 /* ************************************************************************** */
 
 #include "philo.h"
-
+ 
 static const char	*status_str(t_philo_status status)
 {
 	if (status == TAKE_FIRST_FORK || status == TAKE_SECOND_FORK)
@@ -25,18 +25,48 @@ static const char	*status_str(t_philo_status status)
 	else
 		return (" died\n");
 }
-
+ 
+static int	put_long(char *buf, int pos, long n)
+{
+	char	tmp[20];
+	int		i;
+ 
+	i = 0;
+	if (n == 0)
+	{
+		buf[pos++] = '0';
+		return (pos);
+	}
+	while (n > 0)
+	{
+		tmp[i++] = (char)('0' + (n % 10));
+		n /= 10;
+	}
+	while (i > 0)
+		buf[pos++] = tmp[--i];
+	return (pos);
+}
+ 
+static int	put_str(char *buf, int pos, const char *s)
+{
+	while (*s)
+		buf[pos++] = *s++;
+	return (pos);
+}
+ 
 void	write_status(t_philo_status status, t_philo *philo)
 {
 	char	buf[64];
 	long	ts;
 	int		len;
-
+ 
 	if (status != DIED && simulation_finished(philo->table))
 		return ;
 	ts = get_time(MILLISECOND) - philo->table->start_simulation;
-	len = snprintf(buf, sizeof(buf), "%ld %d%s",
-			ts, philo->id, status_str(status));
+	len = put_long(buf, 0, ts);
+	buf[len++] = ' ';
+	len = put_long(buf, len, philo->id);
+	len = put_str(buf, len, status_str(status));
 	safe_mutex_handle(&philo->table->write_mutex, LOCK);
 	write(1, buf, len);
 	safe_mutex_handle(&philo->table->write_mutex, UNLOCK);
