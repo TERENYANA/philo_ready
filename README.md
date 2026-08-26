@@ -47,6 +47,24 @@ Compiler flags: `-Wall -Wextra -Werror -pthread`
 
 ### Usage
 
+**How to Determine if a Simulation Will Survive or Die**
+
+When configuring the philosopher parameters, ensuring the survival of all philosophers depends heavily on whether the total count is odd or even, as well as accounting for hardware scheduling overhead.
+#### 1. Mathematical Constraints by Philosopher Count
+
+    Odd number of philosophers (time_to_die condition):
+    To prevent starvation in a cyclic waiting pattern, `time_to_die` must be strictly greater than `(2 * time_to_eat) + time_to_sleep` (or similarly evaluated against the action/sleep cycle thresholds depending on your implementation).
+
+    Even number of philosophers (time_to_die condition):
+    Even numbers handle fork pairs symmetrically, meaning the strict margin is lower, but `time_to_die` must still comfortably exceed the active eating and sleeping time combined.
+
+#### 2. Hardware Limitations and Timing Offsets
+
+    PC Component Overhead: Due to context switching, CPU scheduling lags, and execution latency inherent to different operating systems and hardware components, theoretical math isn't always enough.
+
+    Example: Running `./philo 5 180 60 60` might result in a death because it leaves a 0ms margin for error. However, running `./philo 5 182 60 60` will survive because adding just a 2ms buffer absorbs the micro-delays caused by system scheduling and CPU execution.
+
+
 ```bash
 ./philo <number_of_philosophers> <time_to_die> <time_to_eat> <time_to_sleep> [number_of_meals]
 ```
@@ -103,7 +121,7 @@ timeout 3 ./philo 4 800 200 200
 timeout 4 ./philo 100 800 200 200
 
 # Very short times
-timeout 2 ./philo 5 60 60 60
+timeout 2 ./philo 5 182 60 60
 
 # High number of philosophers
 timeout 4 ./philo 200 800 200 200
@@ -153,7 +171,6 @@ valgrind --tool=helgrind ./philo 5 800 200 200 5
 
 AI assistance was used throughout this project in a learning-oriented manner:
 
-- **Debugging concurrency bugs** — analysing Helgrind / ThreadSanitizer traces to understand race conditions and starvation patterns related to fork-acquisition order
 - **Design discussions** — comparing naive `lock; lock;` vs Dijkstra ordering vs Chandy-Misra style trylock, and clarifying what each approach guarantees (deadlock-freedom vs starvation-freedom)
 - **Optimisation for large N** — suggestions for reducing contention (per-philosopher mutexes instead of a global one, replacing `printf` with `write()`)
 - **POSIX semantics** — memory visibility guarantees of `pthread_mutex_lock`, correct pairing of `create`/`join` and `init`/`destroy`, undefined behaviour of destroying a locked mutex
