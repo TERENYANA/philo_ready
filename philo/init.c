@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   init.c                                             :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: yyuskiv <yyuskiv@learner.42.tech>          +#+  +:+       +#+        */
+/*   By: yyuskiv <yyuskiv@student.42.fr>            +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
-/*   Created: 2026/08/18 13:57:34 by yyuskiv           #+#    #+#             */
-/*   Updated: 2026/08/20 14:01:53 by yyuskiv          ###   ########.fr       */
+/*   Created: 2026/08/26 14:28:35 by yyuskiv           #+#    #+#             */
+/*   Updated: 2026/08/26 14:48:18 by yyuskiv          ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -67,6 +67,8 @@ void	data_init(t_table *table)
 	while (i < table->philo_nbr)
 	{
 		safe_mutex_handle(&table->forks[i].fork, INIT);
+		safe_mutex_handle(&table->forks[i].state_mutex, INIT);
+		table->forks[i].is_locked = false;
 		table->forks[i].fork_id = i;
 		i++;
 	}

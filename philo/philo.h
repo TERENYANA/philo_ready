@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   philo.h                                            :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: yyuskiv <yyuskiv@learner.42.tech>          +#+  +:+       +#+        */
+/*   By: yyuskiv <yyuskiv@student.42.fr>            +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
-/*   Created: 2026/08/24 18:44:09 by yyuskiv           #+#    #+#             */
-/*   Updated: 2026/08/24 18:44:17 by yyuskiv          ###   ########.fr       */
+/*   Created: 2026/08/26 14:28:08 by yyuskiv           #+#    #+#             */
+/*   Updated: 2026/08/26 14:48:24 by yyuskiv          ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -37,6 +37,8 @@ typedef pthread_mutex_t	t_mtx;
 typedef struct s_fork
 {
 	t_mtx	fork;
+	t_mtx	state_mutex;
+	bool	is_locked;
 	int		fork_id;
 }	t_fork;
 
@@ -65,6 +67,7 @@ struct s_table
 	bool		all_threads_ready;
 	t_mtx		table_mutex;
 	t_mtx		write_mutex;
+
 	t_fork		*forks;
 	t_philo		*philos;
 };
@@ -139,5 +142,11 @@ void	write_status(t_philo_status status, t_philo *philo);
 
 /* routine_utils.c */
 void	wait_all_threads(t_table *table);
+void	initial_offset(t_philo *philo);
+
+/* fork_utils.c */
+bool	my_trylock(t_fork *fork);
+void	my_unlock(t_fork *fork);
+bool	try_pickup_forks(t_philo *philo);
 
 #endif

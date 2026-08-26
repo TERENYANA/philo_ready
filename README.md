@@ -4,33 +4,37 @@
 
 ## Description
 
-Philosophers is a systems programming project focused on multithreading, mutex synchronization, and concurrency in C. It implements Edsger Dijkstra’s classic Dining Philosophers Problem.
+Philosophers is a systems programming project from the 42 curriculum focused on **multithreading**, **mutex synchronization**, and **concurrency in C**. It is an implementation of Edsger Dijkstra's classic *Dining Philosophers Problem*.
 
-N philosophers sit around a circular table. Between each pair of philosophers lies a single fork (N forks in total). Each philosopher alternates between three states:
+### The problem
+
+`N` philosophers sit around a circular table. Between each pair of philosophers lies a single fork — so there are `N` forks in total. Each philosopher alternates between three states:
 
 - **Eating** — requires holding both adjacent forks
 - **Sleeping** — no forks needed
 - **Thinking** — no forks needed
 
-A philosopher dies if they go without eating longer than `time_to_die` milliseconds. The simulation must end as soon as a death is detected (or when every philosopher has reached the optional meal limit).
+Since each fork is shared between two philosophers, they must synchronize their access. If a philosopher goes without eating for longer than `time_to_die` milliseconds, they die and the simulation ends.
 
-The program must simultaneously guarantee:
+### The challenge
 
-1. **No deadlock** — no philosopher waits forever
-2. **No starvation** — every philosopher eventually eats
-3. **No data races** — shared state is properly protected
+The program must satisfy three critical properties simultaneously:
+
+1. **No deadlock** — even under adversarial timing, no philosopher should wait forever
+2. **No starvation** — every philosopher must eventually get a chance to eat
+3. **No data races** — shared state must be protected with proper synchronization
 
 ### Implementation highlights
 
-- One `pthread` per philosopher + a dedicated monitor thread
-- Dijkstra resource-ordering (always lock the lower-id fork first) prevents deadlock
-- Chandy-Misra-inspired `trylock` acquisition prevents starvation
-- Per-philosopher mutexes for personal state reduce contention on large N
-- Hybrid `usleep` + spinlock for microsecond-accurate timing
-- `write()` syscall for fast, thread-safe output
-- Special case for a single philosopher
-- Passes ThreadSanitizer and Valgrind (memcheck + helgrind)
-- Stable up to 1000 philosophers
+- Each philosopher runs in its own `pthread`
+- A separate monitor thread watches for deaths and satiety
+- **Dijkstra's resource-ordering** prevents deadlock (each philosopher always locks the lower-id fork first)
+- **Custom `my_trylock` (test-and-set pattern)** prevents starvation without using `pthread_mutex_trylock`. Each fork has a paired `state_mutex` guarding an `is_locked` flag. A philosopher checks the flag under the short `state_mutex` before touching the fork itself — so it never blocks on a busy fork and never holds one fork while waiting for another.
+- **Per-philosopher mutexes** for personal state (`last_meal_time`, `full`) reduce contention on large `N`
+- **Hybrid `usleep + spinlock`** for microsecond-accurate timing
+- Uses only the standard POSIX subset allowed by the 42 subject: `pthread_create`, `pthread_join`, `pthread_detach`, `pthread_mutex_init`, `pthread_mutex_destroy`, `pthread_mutex_lock`, `pthread_mutex_unlock` — no `pthread_mutex_trylock`, no condition variables, no semaphores.
+
+The program compiles cleanly with `-Wall -Wextra -Werror`, passes ThreadSanitizer, AddressSanitizer, and Valgrind (helgrind), and remains stable up to 500+ philosophers.
 
 ## Instructions
 
@@ -43,135 +47,130 @@ make fclean   # removes object files and binary
 make re       # rebuild from scratch
 ```
 
-Compiler flags: `-Wall -Wextra -Werror -pthread`
+Compiler flags: `-Wall -Wextra -Werror -pthread`.
 
 ### Usage
-
-**How to Determine if a Simulation Will Survive or Die**
-
-When configuring the philosopher parameters, ensuring the survival of all philosophers depends heavily on whether the total count is odd or even, as well as accounting for hardware scheduling overhead.
-#### 1. Mathematical Constraints by Philosopher Count
-
-    Odd number of philosophers (time_to_die condition):
-    To prevent starvation in a cyclic waiting pattern, `time_to_die` must be strictly greater than `(2 * time_to_eat) + time_to_sleep` (or similarly evaluated against the action/sleep cycle thresholds depending on your implementation).
-
-    Even number of philosophers (time_to_die condition):
-    Even numbers handle fork pairs symmetrically, meaning the strict margin is lower, but `time_to_die` must still comfortably exceed the active eating and sleeping time combined.
-
-#### 2. Hardware Limitations and Timing Offsets
-
-    PC Component Overhead: Due to context switching, CPU scheduling lags, and execution latency inherent to different operating systems and hardware components, theoretical math isn't always enough.
-
-    Example: Running `./philo 5 180 60 60` might result in a death because it leaves a 0ms margin for error. However, running `./philo 5 182 60 60` will survive because adding just a 2ms buffer absorbs the micro-delays caused by system scheduling and CPU execution.
-
 
 ```bash
 ./philo <number_of_philosophers> <time_to_die> <time_to_eat> <time_to_sleep> [number_of_meals]
 ```
 
-| Argument                  | Meaning                                              | Constraints |
-|---------------------------|------------------------------------------------------|-------------|
-| `number_of_philosophers`  | Number of philosophers at the table                  | > 0         |
-| `time_to_die`             | Max time between meals before dying (ms)             | ≥ 60        |
-| `time_to_eat`             | How long a meal takes (ms)                           | ≥ 60        |
-| `time_to_sleep`           | How long a philosopher sleeps (ms)                   | ≥ 60        |
-| `number_of_meals`         | Option — sim. ends when all have eaten this times.   | > 0         |
+**Arguments** (all in milliseconds except the count):
+
+| Argument | Meaning | Constraints |
+|---|---|---|
+| `number_of_philosophers` | Number of philosophers at the table | `> 0`, `≤ INT_MAX` |
+| `time_to_die` | Max time between meals before dying | `≥ 60` ms |
+| `time_to_eat` | How long a meal takes | `≥ 60` ms |
+| `time_to_sleep` | How long a philosopher sleeps | `≥ 60` ms |
+| `number_of_meals` *(optional)* | Simulation ends when all have eaten this many times | `> 0` |
 
 ### Output format
 
-<timestamp_ms> <philosopher_id> <event#>
+Each line reports a state change:
 
-Events: `has taken a fork`, `is eating`, `is sleeping`, `is thinking`, `died`
+```
+<timestamp_ms> <philosopher_id> <event>
+```
+
+Where `<event>` is one of:
+
+- `has taken a fork`
+- `is eating`
+- `is sleeping`
+- `is thinking`
+- `died`
 
 ### Examples
 
 ```bash
-./philo 1 800 200 200          # 1 philosopher → dies
-./philo 5 800 200 200          # runs until interrupted
-./philo 4 410 200 200 3        # each eats 3 times then exits cleanly
-./philo 200 800 200 200 5      # larger run
-./philo 1000 800 200 200 5     # stress test
-```
-
-#### Functional tests
-
-```bash
-# 1 philosopher must die
+# 1 philosopher, dies after 800ms (only one fork available)
 ./philo 1 800 200 200
 
-# Should not die
-timeout 3 ./philo 5 800 200 200
+# 5 philosophers, no meal limit — runs forever until interrupted
+./philo 5 800 200 200
 
-# Classic death case
-./philo 4 310 200 100
+# 4 philosophers, each must eat 3 times, then exit cleanly
+./philo 4 410 200 200 3
 
-# Meal limit (stops cleanly)
-./philo 5 800 200 200 7
+# 200 philosophers, each eats 5 meals
+./philo 200 800 200 200 5
 
-# Meal limit = 1
-./philo 3 800 200 200 1
-Stress & edge cases
-Bash# Odd number of philosophers
-timeout 3 ./philo 5 800 200 200
+# Stress test — 500 philosophers
+./philo 500 800 200 200 3
+```
 
-# Even number
-timeout 3 ./philo 4 800 200 200
+### Testing
 
-# Many philosophers
-timeout 4 ./philo 100 800 200 200
-
-# Very short times
-timeout 2 ./philo 5 182 60 60
-
-# High number of philosophers
-timeout 4 ./philo 200 800 200 200
-AddressSanitizer (memory errors)
-Bashmake fclean
-make CFLAGS="-Wall -Wextra -Werror -pthread -g -fsanitize=address"
-
-./philo 5 800 200 200 5
-./philo 1 200 200 200
-ThreadSanitizer (data races)
-Bashmake fclean
-make CFLAGS="-Wall -Wextra -Werror -pthread -g -fsanitize=thread"
-
-timeout 3 ./philo 5 800 200 200
-./philo 4 310 200 100
-./philo 5 800 200 200 5
-Restore normal binary
-Bashmake re
-
-Manual checks:
+Manual sanitizer runs:
 
 ```bash
-# ThreadSanitizer (data races)
+# thread races
 cc -Wall -Wextra -Werror -pthread -g -fsanitize=thread *.c -o philo_tsan
 ./philo_tsan 5 800 200 200 5
 
-# Valgrind
+# memory errors and leaks
+cc -Wall -Wextra -Werror -pthread -g -fsanitize=address *.c -o philo_asan
+./philo_asan 5 800 200 200 5
+
+# valgrind (Linux)
 valgrind --leak-check=full ./philo 5 800 200 200 5
 valgrind --tool=helgrind ./philo 5 800 200 200 5
 ```
 
+## Project Structure
+
+```
+philo/
+├── philo.h              # shared types, enums, function prototypes
+├── main.c               # entry point, argc validation
+├── parsing.c            # argv → t_table (parser, ft_atoil)
+├── parsing_utils.c      # is_digit, is_space, check_int_overflow
+├── init.c               # data_init, philo_init, assign_forks (Dijkstra ordering)
+├── safe_functions.c     # safe wrappers over pthread and malloc
+├── get_set.c            # thread-safe getters/setters for shared fields
+├── eating_start.c       # thread creation, barrier release, join
+├── eating.c             # philo_routine, eat, think, my_trylock, my_unlock
+├── routine_utils.c      # wait_all_threads, initial_offset
+├── monitor.c            # monitor_routine, death detection, satiety check
+├── write.c              # write_status (write() syscall + snprintf)
+├── utils.c              # get_time, fix_usleep, error_exit, clean
+├── Makefile
+```
+
+## Design Notes
+
+### Key architectural decisions
+
+- **13 files instead of one big one** — enforced by the 42 Norm (max 5 functions per file, max 25 lines per function).
+- **Fork = mutex** — the classical mapping. `pthread_mutex_lock` on a `t_fork` is literally "picking up the fork".
+- **Custom `my_trylock` via test-and-set** — since `pthread_mutex_trylock` is not part of the allowed subset, each fork carries an extra `state_mutex` and an `is_locked` flag. `my_trylock` acquires the small `state_mutex`, checks the flag, sets it and releases `state_mutex` before locking the fork itself. If the flag was already true, it returns `false` without ever blocking on the fork mutex. This preserves the "release the first fork if the second is busy" pattern that eliminates starvation on large `N`.
+- **Per-philosopher mutex (`philo_mutex`)** — protects `full` and `last_meal_time`. Prevents contention on a single global mutex when there are 500+ threads reading/writing personal state.
+- **Barrier via `all_threads_ready` flag** — `pthread_barrier_wait` is forbidden by the 42 Norm, so a simple spin-based barrier is used to guarantee synchronous simulation start.
+- **`fix_usleep` hybrid** — `usleep(5000)` for coarse approach, `usleep(rem/2)` for dichotomy, spinlock for the final <1ms. Achieves microsecond accuracy where plain `usleep` drifts by tens of ms.
+- **`write()` syscall instead of `printf`** — avoids stdio buffering overhead under heavy contention.
+- **Special case for 1 philosopher** — `one_philo_routine` handles the degenerate case where both fork pointers refer to the same mutex (`right = (0+1) % 1 = 0`), which would cause self-deadlock in the standard `philo_routine`.
+
 ## Resources
 
-### Classic references
+### Classical references
 
-- Dijkstra, E. W. (1965). *Cooperating Sequential Processes* — original formulation of the Dining Philosophers problem
-- Chandy, K. M. & Misra, J. (1984). *The Drinking Philosophers Problem*. ACM TOPLAS — inspired the trylock-with-release approach
-- POSIX Threads Programming (LLNL Tutorial)
-- *The Linux Programming Interface* by Michael Kerrisk (chapters 29–33 on threads and synchronization)
+- Dijkstra, E. W. (1965). *Cooperating Sequential Processes.* — original formulation of the dining philosophers problem
+- Chandy, K. M., & Misra, J. (1984). *The Drinking Philosophers Problem.* ACM TOPLAS. — inspired the release-first pattern reproduced by `my_trylock`
+- [POSIX Threads Programming (LLNL Tutorial)](https://hpc-tutorials.llnl.gov/posix/) — comprehensive `pthread` reference
 - `man 3 pthread_create`, `man 3 pthread_mutex_lock`, `man 2 gettimeofday`
 
 ### Community resources
 
-- [42 Philosophers subject PDF](http://youtube.com/watch?v=zOpzGHwJ3MU&t=7603s)
+- [42 Philosophers subject](https://cdn.intra.42.fr/pdf/pdf/960/en.subject.pdf)
+- [Norminette 42](https://github.com/42School/norminette) — style checker
 
 ### Use of AI
 
-AI assistance was used throughout this project in a learning-oriented manner:
+AI assistance was used throughout this project in a **learning-oriented** manner:
 
-- **Design discussions** — comparing naive `lock; lock;` vs Dijkstra ordering vs Chandy-Misra style trylock, and clarifying what each approach guarantees (deadlock-freedom vs starvation-freedom)
-- **Optimisation for large N** — suggestions for reducing contention (per-philosopher mutexes instead of a global one, replacing `printf` with `write()`)
-- **POSIX semantics** — memory visibility guarantees of `pthread_mutex_lock`, correct pairing of `create`/`join` and `init`/`destroy`, undefined behaviour of destroying a locked mutex
-- **Documentation & comments** — clarifying non-obvious sections, README.md.
+- **Debugging and reasoning about concurrency bugs** — AI helped analyze traces from Helgrind/TSan output to understand *why* a specific race or starvation pattern appeared, particularly in cases involving fork-acquisition.
+- **Explanation of subtle POSIX semantics** — memory visibility guarantees of `pthread_mutex_lock`, why `pthread_mutex_destroy` on a locked mutex is undefined behavior, correct pairing of `create`↔`join` and `init`↔`destroy`.
+- **Documentation and code comments** — clarifying the intent of non-obvious code sections (adaptive `sleep_us` values in the monitor, three-tier strategy in `fix_usleep`, three-tier `initial_offset`).
+
+AI was **not** used to write the code from scratch. Every function was written and understood by the author. AI acted as a Socratic tutor and a rubber duck for edge cases, not as an auto-generator.

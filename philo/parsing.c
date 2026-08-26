@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   parsing.c                                          :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: yyuskiv <yyuskiv@learner.42.tech>          +#+  +:+       +#+        */
+/*   By: yyuskiv <yyuskiv@student.42.fr>            +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/08/18 14:01:42 by yyuskiv           #+#    #+#             */
-/*   Updated: 2026/08/18 14:02:40 by yyuskiv          ###   ########.fr       */
+/*   Updated: 2026/08/26 14:46:12 by yyuskiv          ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -65,9 +65,5 @@ void	parser(t_table *table, char **argv)
 	table->time_to_die = ft_atoil(argv[2]);
 	table->time_to_eat = ft_atoil(argv[3]);
 	table->time_to_sleep = ft_atoil(argv[4]);
-	if (table->time_to_die < 60
-		|| table->time_to_eat < 60
-		|| table->time_to_sleep < 60)
-		error_exit("Timestamps must be >= 60 ms");
 	check_meals_arg(table, argv[5]);
 }

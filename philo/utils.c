@@ -5,8 +5,8 @@
 /*                                                    +:+ +:+         +:+     */
 /*   By: yyuskiv <yyuskiv@learner.42.tech>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
-/*   Created: 2026/08/18 13:58:10 by yyuskiv           #+#    #+#             */
-/*   Updated: 2026/08/20 14:01:12 by yyuskiv          ###   ########.fr       */
+/*   Created: 2026/08/26 14:27:49 by yyuskiv           #+#    #+#             */
+/*   Updated: 2026/08/26 14:34:57 by yyuskiv          ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -77,6 +77,7 @@ void	clean(t_table *table)
 	while (i < table->philo_nbr)
 	{
 		safe_mutex_handle(&table->forks[i].fork, DESTROY);
+		safe_mutex_handle(&table->forks[i].state_mutex, DESTROY);
 		safe_mutex_handle(&table->philos[i].philo_mutex, DESTROY);
 		i++;
 	}

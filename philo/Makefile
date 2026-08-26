@@ -5,8 +5,8 @@
 #                                                     +:+ +:+         +:+      #
 #    By: yyuskiv <yyuskiv@learner.42.tech>          +#+  +:+       +#+         #
 #                                                 +#+#+#+#+#+   +#+            #
-#    Created: 2026/08/24 18:44:27 by yyuskiv           #+#    #+#              #
-#    Updated: 2026/08/24 18:44:32 by yyuskiv          ###   ########.fr        #
+#    Created: 2026/08/26 15:07:11 by yyuskiv           #+#    #+#              #
+#    Updated: 2026/08/26 15:07:13 by yyuskiv          ###   ########.fr        #
 #                                                                              #
 # **************************************************************************** #
 
@@ -23,10 +23,11 @@ CFILES      = main.c             \
               utils.c            \
               write.c            \
               eating.c           \
+              fork_utils.c       \
               monitor.c          \
-              eating_start.c     \
-              routine_utils.c
-
+              routine_utils.c    \
+              eating_start.c
+              
 OBJECTS     = $(CFILES:.c=.o)
 
 all: $(NAME)
